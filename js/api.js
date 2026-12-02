@@ -63,7 +63,13 @@ function apiRemota({ url, pin }) {
 const pausa = () => new Promise((r) => setTimeout(r, 100));
 
 function apiDemo() {
-  const db = () => storage.demo() || creaDbDemo();
+  // Completa i dati demo salvati con una versione precedente (categorie nuove)
+  const db = () => {
+    const d = storage.demo() || creaDbDemo();
+    d.classi.forEach((c) => (c.categorie = c.categorie || ''));
+    d.studenti.forEach((s) => CATEGORIE.forEach((c) => (s[c.id] = s[c.id] || 0)));
+    return d;
+  };
   const trova = (d, id) => {
     const s = d.studenti.find((x) => x.id === id);
     if (!s) throw new ErroreServer('Studente non trovato');
@@ -81,9 +87,22 @@ function apiDemo() {
       const id = String(classe.id || '').trim();
       if (!id) throw new ErroreServer('Parametro mancante: id');
       if (d.classi.some((c) => c.id === id)) throw new ErroreServer('Classe già esistente: ' + id);
-      const nuova = { id, nome: classe.nome || id };
+      const nuova = { id, nome: classe.nome || id, categorie: '' };
       d.classi.push(nuova);
       return { classe: nuova };
+    },
+    editClass(d, { classe }) {
+      const c = d.classi.find((x) => x.id === classe.id);
+      if (!c) throw new ErroreServer('Classe non trovata: ' + classe.id);
+      if (classe.nome !== undefined) c.nome = String(classe.nome).trim() || c.nome;
+      if (classe.categorie !== undefined) {
+        const scelte = String(classe.categorie)
+          .split(',')
+          .filter((x, i, tutte) => PER_ID[x] && tutte.indexOf(x) === i);
+        if (!scelte.length) throw new ErroreServer('Serve almeno una categoria');
+        c.categorie = scelte.join(',');
+      }
+      return { classe: c };
     },
     addStudent(d, { studente }) {
       const nome = String(studente.nome || '')

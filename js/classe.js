@@ -1,6 +1,6 @@
 import { storage } from './storage.js';
 import { creaApi } from './api.js';
-import { CATEGORIE, PER_ID, livello, podio } from './categorie.js';
+import { CATEGORIE, PER_ID, livello, podio, categorieAttive } from './categorie.js';
 import { $, el, icona, toast, parametro, scaricaJson, caricamento } from './ui.js';
 import { boia, attivaScorciatoia } from './boia.js';
 
@@ -20,7 +20,10 @@ const VUOTI = {
   tacchino: 'Nessun tacchino. Sospetto.',
   salame: 'Nessun salame. Miracolo.',
   pagliaccio: 'Il naso rosso è nel cassetto.',
+  cagnaccio: 'Nessun cagnaccio. Tutti angioletti.',
 };
+
+const attive = () => categorieAttive(stato && stato.classe);
 
 /* ------------------------------------------------------------------ */
 /* Disegno                                                              */
@@ -40,9 +43,11 @@ function barra(progresso, categoriaId) {
 function disegnaPodio(cat) {
   const righe = podio(stato.studenti, cat.id);
   // Disposizione classica: secondo, primo, terzo
-  const gradino = (pos) =>
-    righe
-      .filter((r) => r.posizione === pos)
+  // Al massimo due nomi per gradino: gli altri pari merito diventano "+N"
+  const gradino = (pos) => {
+    const qui = righe.filter((r) => r.posizione === pos);
+    const visibili = qui
+      .slice(0, 2)
       .map((r) =>
         el(
           'li',
@@ -52,6 +57,14 @@ function disegnaPodio(cat) {
           el('span', { class: 'podio-volte' }, r.volte),
         ),
       );
+    if (qui.length > 2) {
+      const altri = qui.slice(2).map((r) => r.studente.nome);
+      visibili.push(
+        el('li', { class: 'podio-altri', title: altri.join(', ') }, `+${altri.length}`),
+      );
+    }
+    return visibili;
+  };
   return el(
     'article',
     { class: 'podio c-' + cat.id, 'aria-label': `Podio ${cat.plurale}` },
@@ -85,7 +98,7 @@ function disegnaRagazzo(s) {
       el(
         'span',
         { class: 'ragazzo-livelli' },
-        ...CATEGORIE.map((c) => {
+        ...attive().map((c) => {
           const n = s[c.id];
           const l = livello(n, c.id);
           return el(
@@ -114,10 +127,11 @@ function disegna() {
     attivi.length ? '' : 'Classe vuota: aggiungi i ragazzi dal menu.',
   );
   $('#messaggio').classList.toggle('nascosto', attivi.length > 0);
-  $('#podi').replaceChildren(...CATEGORIE.map(disegnaPodio));
+  $('#podi').replaceChildren(...attive().map(disegnaPodio));
   $('#ragazzi').replaceChildren(...attivi.map(disegnaRagazzo));
   if (aperto) disegnaDialogo();
   disegnaTolti();
+  disegnaInterruttori();
 }
 
 /* ------------------------------------------------------------------ */
@@ -143,7 +157,7 @@ function disegnaDialogo() {
   $('#dlg-titolo').textContent = s.titolo;
   $('#dlg-titolo').classList.toggle('nascosto', !s.titolo);
   $('#dlg-contatori').replaceChildren(
-    ...CATEGORIE.map((c) => {
+    ...attive().map((c) => {
       const n = s[c.id];
       const l = livello(n, c.id);
       return el(
@@ -282,6 +296,52 @@ function disegnaTolti() {
         ]
       : []),
   );
+}
+
+function disegnaInterruttori() {
+  if (!stato) return;
+  const accese = attive().map((c) => c.id);
+  $('#interruttori').replaceChildren(
+    ...CATEGORIE.map((c) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'interruttore c-' + c.id,
+          'aria-pressed': String(accese.includes(c.id)),
+          onclick: () => cambiaCategoria(c.id),
+        },
+        icona(c.id, { classe: 'icona-cat' }),
+        el('span', {}, c.plurale),
+      ),
+    ),
+  );
+}
+
+/** Accende o spegne una categoria per questa classe (almeno una resta accesa). */
+async function cambiaCategoria(id) {
+  const ora = attive().map((c) => c.id);
+  const nuove = CATEGORIE.map((c) => c.id).filter((x) =>
+    x === id ? !ora.includes(id) : ora.includes(x),
+  );
+  if (!nuove.length) {
+    toast('Almeno una categoria deve restare accesa.', { tipo: 'errore' });
+    return;
+  }
+  const prima = stato.classe.categorie;
+  stato.classe.categorie = nuove.join(',');
+  disegna();
+  try {
+    const out = await api.scrivi('editClass', {
+      classe: { id: classeId, categorie: nuove.join(',') },
+    });
+    stato.classe = out.classe;
+    disegna();
+  } catch (e) {
+    stato.classe.categorie = prima;
+    disegna();
+    toast('Non salvato: ' + e.message, { tipo: 'errore' });
+  }
 }
 
 $('#btn-aggiungi').addEventListener('click', async () => {

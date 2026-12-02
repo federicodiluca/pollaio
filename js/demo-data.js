@@ -36,7 +36,12 @@ export function creaDbDemo() {
   const studenti = [];
   let t = 0;
   for (const [classeId, nomi] of Object.entries(CLASSI)) {
-    classi.push({ id: classeId, nome: classeId });
+    // In demo la 1M ha il pagliaccio spento, per mostrare le categorie per classe
+    classi.push({
+      id: classeId,
+      nome: classeId,
+      categorie: classeId === '1M' ? 'pollo,tacchino,salame,cagnaccio' : '',
+    });
     nomi.forEach((nome, i) => {
       const s = {
         id: `demo-${classeId.toLowerCase()}-${String(i + 1).padStart(2, '0')}`,

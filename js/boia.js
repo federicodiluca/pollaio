@@ -4,7 +4,7 @@
  */
 import { el, icona, riduciMovimento } from './ui.js';
 
-const ICONE = ['pollo', 'tacchino', 'salame', 'pagliaccio'];
+const ICONE = ['pollo', 'tacchino', 'salame', 'pagliaccio', 'cagnaccio'];
 let schermo = null;
 
 export function chiudiBoia() {

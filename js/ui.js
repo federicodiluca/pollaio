@@ -101,9 +101,9 @@ export const parametro = (nome) => new URLSearchParams(location.search).get(nome
 
 export const riduciMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Parata animata di polli, tacchini, salami e pagliacci che camminano: per i caricamenti. */
+/** Parata animata di polli, tacchini, salami, pagliacci e cagnacci: per i caricamenti. */
 export function caricamento(testo = 'Un attimo...') {
-  const animali = ['pollo', 'tacchino', 'salame', 'pagliaccio'];
+  const animali = ['pollo', 'tacchino', 'salame', 'pagliaccio', 'cagnaccio'];
   return el(
     'div',
     { class: 'parata', role: 'status' },

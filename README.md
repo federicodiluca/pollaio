@@ -1,9 +1,10 @@
 # Il Pollaio
 
 La classifica scherzosa della classe: chi ci casca è un **pollo**, un **tacchino** o, nei casi
-gravi, un **salame**. Chi esagera si prende il **naso rosso** da pagliaccio.
+gravi, un **salame**. Chi esagera si prende il **naso rosso** da pagliaccio, e chi se lo merita
+è un **cagnaccio maledetto**.
 
-Ogni ragazzo ha quattro contatori. A forza di +1 si sale di livello: Tacchino, Super Tacchino,
+Ogni ragazzo ha un contatore per categoria. A forza di +1 si sale di livello: Tacchino, Super Tacchino,
 Turbo Tacchino, Mega Tacchino, fino al leggendario. In cima alla pagina ci sono i podi di ogni
 categoria, e chi se lo merita può avere un titolo personalizzato.
 
@@ -40,7 +41,13 @@ tutto schermo. Si chiude toccando lo schermo, con Esc o premendo di nuovo B.
 | 10    | Mega Tacchino        |
 | 15    | Tacchino Leggendario |
 
-Uguale per Pollo, Salame e Pagliaccio. Le soglie sono in [`js/categorie.js`](js/categorie.js).
+Uguale per Pollo, Salame e Pagliaccio. Il Cagnaccio, arrivato a 15, diventa **Cagnaccio
+Maledetto**. Le soglie sono in [`js/categorie.js`](js/categorie.js).
+
+### Categorie per classe
+
+Nel menu della classe ci sono gli interruttori delle categorie: ogni classe ha le sue. Spegnere
+una categoria la nasconde e basta, i conteggi restano e tornano se la riaccendi.
 
 ### Menu della classe
 

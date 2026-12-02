@@ -45,6 +45,22 @@
     <ellipse cx="25.5" cy="29" rx="6" ry="4" fill="#fff" opacity=".75" transform="rotate(-25 25.5 29)"/>
   </symbol>
 
+  <symbol id="cagnaccio" viewBox="0 0 64 64">
+    <path d="M21 16l2-10 6 8z" fill="#d62839" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M43 16l-2-10-6 8z" fill="#d62839" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="13" cy="32" rx="7" ry="13" fill="#5a3d2b" stroke="#2b2118" stroke-width="3" transform="rotate(18 13 32)"/>
+    <ellipse cx="51" cy="32" rx="7" ry="13" fill="#5a3d2b" stroke="#2b2118" stroke-width="3" transform="rotate(-18 51 32)"/>
+    <ellipse cx="32" cy="35" rx="18" ry="18" fill="#b98a5e" stroke="#2b2118" stroke-width="3"/>
+    <circle cx="40" cy="27" r="5" fill="#8a6342"/>
+    <path d="M21 25l7 3M43 25l-7 3" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="25" cy="31" r="2.6" fill="#2b2118"/>
+    <circle cx="39" cy="31" r="2.6" fill="#2b2118"/>
+    <ellipse cx="32" cy="44" rx="10" ry="8" fill="#f1dcc0" stroke="#2b2118" stroke-width="2"/>
+    <ellipse cx="32" cy="39.5" rx="4" ry="3" fill="#2b2118"/>
+    <path d="M27 46q5 4 10 0" fill="none" stroke="#2b2118" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="35" cy="49" rx="2.6" ry="3.2" fill="#e86a7a" stroke="#2b2118" stroke-width="1.5"/>
+  </symbol>
+
   <!-- Interfaccia: tratto unico, colore ereditato -->
   <symbol id="indietro" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="esclamativo" viewBox="0 0 24 24"><path d="M12 4v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></symbol>

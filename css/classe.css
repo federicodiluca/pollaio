@@ -5,6 +5,7 @@
   --c-tacchino: #a0522d;
   --c-salame: #c2185b;
   --c-pagliaccio: #e63946;
+  --c-cagnaccio: #5b5fc7;
 }
 
 .c-pollo {
@@ -21,6 +22,10 @@
 
 .c-pagliaccio {
   --c: var(--c-pagliaccio);
+}
+
+.c-cagnaccio {
+  --c: var(--c-cagnaccio);
 }
 
 /* ---------- Testata ---------- */
@@ -154,11 +159,16 @@
 
 .podio-nome {
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.podio-altri {
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--tenue);
 }
 
 .g1 .podio-nome {
@@ -516,4 +526,43 @@ body.lim .livello-nome {
 
 .btn.tondo.discreto:hover {
   color: var(--naso);
+}
+
+/* ---------- Interruttori delle categorie ---------- */
+
+.menu-titolo {
+  font-size: 1rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.interruttori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.interruttore {
+  font: inherit;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+  border: 2px solid var(--c);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.interruttore[aria-pressed='false'] {
+  border-color: var(--bordo);
+  color: var(--tenue);
+  text-decoration: line-through;
+}
+
+.interruttore[aria-pressed='false'] .icona-cat {
+  filter: grayscale(1);
+  opacity: 0.4;
 }

@@ -50,9 +50,10 @@ solo "PIN errato".
 Dall'app: pagina iniziale > "Aggiungi una classe", poi nella classe menu > "Aggiungi un ragazzo".
 Oppure a mano nel foglio:
 
-- `Classi`: una riga per classe, per esempio `3J | 3J`.
+- `Classi`: una riga per classe, per esempio `3J | 3J`. La colonna `categorie` può restare vuota
+  (= tutte accese); dall'app si sceglie con gli interruttori.
 - `Studenti`: `id` univoco (anche solo `3j-01`), `classeId`, `nome`, `titolo` (facoltativo),
-  `attivo` = `TRUE`, e i contatori `pollo`, `tacchino`, `salame`, `pagliaccio` a `0`.
+  `attivo` = `TRUE`, e i contatori `pollo`, `tacchino`, `salame`, `pagliaccio`, `cagnaccio` a `0`.
 
 Consiglio per la privacy: usa nomi brevi o soprannomi (es. "Marco B."), non nomi e cognomi completi.
 
@@ -64,6 +65,9 @@ Apri il sito, incolla l'URL `/exec` e il PIN. Restano salvati solo nel browser (
 
 Se incolli una nuova versione di `Code.gs`: **Esegui il deployment > Gestisci deployment >**
 matita **> Versione: Nuova versione > Esegui il deployment**. L'URL resta lo stesso.
+
+Le colonne nuove (es. `cagnaccio`, `categorie`) lo script le aggiunge da solo in fondo ai tab
+alla prima richiesta: non serve rieseguire `setup`.
 
 ## API
 
@@ -77,8 +81,10 @@ Tutte le risposte: `{ "ok": true, "data": ... }` oppure `{ "ok": false, "errore"
 
 **Scritture** (`POST`, corpo JSON, `Content-Type: text/plain` per evitare il preflight CORS):
 
-- `{ action: "conta", pin, studenteId, categoria: "pollo" | "tacchino" | "salame" | "pagliaccio", delta: 1 | -1 }`
+- `{ action: "conta", pin, studenteId, categoria: "pollo" | "tacchino" | "salame" | "pagliaccio" | "cagnaccio", delta: 1 | -1 }`
 - `{ action: "addClass", pin, classe: { id, nome } }`
+- `{ action: "editClass", pin, classe: { id, nome?, categorie? } }`: `categorie` è un elenco
+  separato da virgole, es. `"pollo,salame,cagnaccio"`
 - `{ action: "addStudent", pin, studente: { classeId, nome, titolo? } }`
 - `{ action: "editStudent", pin, studente: { id, nome?, titolo?, attivo? } }`
 - `{ action: "azzera", pin, classeId }`: rimette a zero i contatori della classe

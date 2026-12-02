@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { livello, podio } from '../js/categorie.js';
+import { livello, podio, categorieAttive } from '../js/categorie.js';
 import { creaDbDemo } from '../js/demo-data.js';
 
 test('livelli: nomi e soglie', () => {
@@ -10,6 +10,9 @@ test('livelli: nomi e soglie', () => {
   assert.equal(livello(6, 'tacchino').nome, 'Turbo Tacchino');
   assert.equal(livello(10, 'pollo').nome, 'Mega Pollo');
   assert.equal(livello(99, 'salame').nome, 'Salame Leggendario');
+  assert.equal(livello(6, 'cagnaccio').nome, 'Turbo Cagnaccio');
+  assert.equal(livello(15, 'cagnaccio').nome, 'Cagnaccio Maledetto');
+  assert.equal(livello(12, 'cagnaccio').prossimo, 'Cagnaccio Maledetto');
 });
 
 test('livelli: barra di avanzamento verso il prossimo', () => {
@@ -51,4 +54,18 @@ test('dati demo deterministici e inventati', () => {
   assert.equal(a.classi.length, 4);
   assert.ok(a.studenti.every((x) => x.id.startsWith('demo-')));
   assert.ok(a.studenti.some((x) => x.titolo));
+});
+
+test('categorie per classe: vuoto = tutte, ordine fisso, ignora le sconosciute', () => {
+  const ids = (c) => categorieAttive(c).map((x) => x.id);
+  assert.deepEqual(ids({ categorie: '' }), [
+    'pollo',
+    'tacchino',
+    'salame',
+    'pagliaccio',
+    'cagnaccio',
+  ]);
+  assert.deepEqual(ids(undefined).length, 5);
+  assert.deepEqual(ids({ categorie: 'cagnaccio,pollo,boh' }), ['pollo', 'cagnaccio']);
+  assert.deepEqual(ids({ categorie: 'boh' }).length, 5);
 });

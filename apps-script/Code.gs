@@ -10,7 +10,7 @@
  */
 
 const FOGLI = {
-  Classi: ['id', 'nome'],
+  Classi: ['id', 'nome', 'categorie'],
   Studenti: [
     'id',
     'classeId',
@@ -21,10 +21,12 @@ const FOGLI = {
     'tacchino',
     'salame',
     'pagliaccio',
+    'cagnaccio',
   ],
 };
 
-const CATEGORIE = ['pollo', 'tacchino', 'salame', 'pagliaccio'];
+// Le colonne nuove vanno sempre in fondo: i fogli esistenti vengono completati da soli.
+const CATEGORIE = ['pollo', 'tacchino', 'salame', 'pagliaccio', 'cagnaccio'];
 
 const MAX_TENTATIVI_PIN = 20;
 const FINESTRA_TENTATIVI_SEC = 15 * 60;
@@ -46,12 +48,27 @@ function setup() {
       sh.getRange(1, 1, 1, intestazioni.length).setFontWeight('bold');
     }
   });
+  completaIntestazioni();
   const pin = PropertiesService.getScriptProperties().getProperty('PIN');
   Logger.log(
     pin
       ? 'Setup completato. PIN già impostato.'
       : 'Setup completato. ATTENZIONE: imposta la proprietà di script PIN (Impostazioni progetto > Proprietà script).',
   );
+}
+
+/** Aggiunge in fondo le colonne nate con le versioni nuove (es. cagnaccio, categorie). */
+function completaIntestazioni() {
+  Object.keys(FOGLI).forEach(function (nome) {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nome);
+    if (!sh || sh.getLastRow() === 0) return;
+    const voluti = FOGLI[nome];
+    const presenti = sh.getLastColumn();
+    if (presenti >= voluti.length) return;
+    sh.getRange(1, presenti + 1, 1, voluti.length - presenti)
+      .setValues([voluti.slice(presenti)])
+      .setFontWeight('bold');
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -62,15 +79,16 @@ function doGet(e) {
   return gestisci(function () {
     const p = (e && e.parameter) || {};
     controllaPin(p.pin);
+    completaIntestazioni();
     switch (p.action) {
       case 'listClassi':
-        return leggiRighe('Classi');
+        return leggiRighe('Classi').map(normalizzaClasse);
       case 'getClasse':
         return getClasse(richiesto(p.classeId, 'classeId'));
       case 'exportAll':
         return {
           esportatoIl: new Date().toISOString(),
-          classi: leggiRighe('Classi'),
+          classi: leggiRighe('Classi').map(normalizzaClasse),
           studenti: leggiRighe('Studenti').map(normalizza),
         };
       default:
@@ -91,11 +109,14 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(10000)) throw new Error('Foglio occupato, riprova tra poco');
     try {
+      completaIntestazioni();
       switch (body.action) {
         case 'conta':
           return conta(richiesto(body.studenteId, 'studenteId'), body.categoria, body.delta);
         case 'addClass':
           return addClass(body.classe || {});
+        case 'editClass':
+          return editClass(body.classe || {});
         case 'addStudent':
           return addStudent(body.studente || {});
         case 'editStudent':
@@ -147,7 +168,7 @@ function getClasse(classeId) {
   });
   if (!classe) throw new Error('Classe non trovata: ' + classeId);
   return {
-    classe: { id: String(classe.id), nome: String(classe.nome || classe.id) },
+    classe: normalizzaClasse(classe),
     studenti: leggiRighe('Studenti')
       .filter(function (s) {
         return String(s.classeId) === classeId;
@@ -172,9 +193,37 @@ function conta(studenteId, categoria, delta) {
 function addClass(c) {
   const id = pulisci(richiesto(c.id, 'id'), 20);
   if (trovaRiga(foglio('Classi'), id)) throw new Error('Classe già esistente: ' + id);
-  const nuova = { id: id, nome: pulisci(c.nome || id, 60) };
+  const nuova = { id: id, nome: pulisci(c.nome || id, 60), categorie: '' };
   aggiungiRiga('Classi', nuova);
-  return { classe: nuova };
+  return { classe: normalizzaClasse(nuova) };
+}
+
+/** Nome e categorie attive di una classe. Categorie vuote = tutte. */
+function editClass(c) {
+  const sh = foglio('Classi');
+  const riga = trovaRiga(sh, richiesto(c.id, 'id'));
+  if (!riga) throw new Error('Classe non trovata: ' + c.id);
+  if (c.nome !== undefined) {
+    sh.getRange(riga, FOGLI.Classi.indexOf('nome') + 1).setValue(sicuro(pulisci(c.nome, 60)));
+  }
+  if (c.categorie !== undefined) {
+    const scelte = String(c.categorie)
+      .split(',')
+      .map(function (x) {
+        return x.trim();
+      })
+      .filter(function (x, i, tutte) {
+        return CATEGORIE.indexOf(x) >= 0 && tutte.indexOf(x) === i;
+      });
+    if (!scelte.length) throw new Error('Serve almeno una categoria');
+    sh.getRange(riga, FOGLI.Classi.indexOf('categorie') + 1).setValue(scelte.join(','));
+  }
+  const valori = sh.getRange(riga, 1, 1, FOGLI.Classi.length).getValues()[0];
+  const o = {};
+  FOGLI.Classi.forEach(function (h, i) {
+    o[h] = valori[i];
+  });
+  return { classe: normalizzaClasse(o) };
 }
 
 function addStudent(s) {
@@ -190,6 +239,7 @@ function addStudent(s) {
     tacchino: 0,
     salame: 0,
     pagliaccio: 0,
+    cagnaccio: 0,
   };
   aggiungiRiga('Studenti', nuovo);
   return { studente: normalizza(nuovo) };
@@ -268,6 +318,14 @@ function leggiStudente(riga) {
     o[h] = valori[i];
   });
   return normalizza(o);
+}
+
+function normalizzaClasse(c) {
+  return {
+    id: String(c.id),
+    nome: String(c.nome || c.id),
+    categorie: String(c.categorie || ''),
+  };
 }
 
 function normalizza(s) {
