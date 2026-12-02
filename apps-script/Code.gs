@@ -25,8 +25,13 @@ const FOGLI = {
   ],
 };
 
-// Le colonne nuove vanno sempre in fondo: i fogli esistenti vengono completati da soli.
-const CATEGORIE = ['pollo', 'tacchino', 'salame', 'pagliaccio', 'cagnaccio'];
+/**
+ * Il server non conosce le categorie: ogni colonna di Studenti che non è tra queste è un
+ * contatore. Una categoria nuova (decisa dal sito) crea la sua colonna al primo +1.
+ * Così aggiungere categorie non richiede mai di aggiornare questo script.
+ */
+const BASE_STUDENTI = ['id', 'classeId', 'nome', 'titolo', 'attivo'];
+const NOME_CATEGORIA = /^[a-z][a-z0-9]{0,19}$/;
 
 const MAX_TENTATIVI_PIN = 20;
 const FINESTRA_TENTATIVI_SEC = 15 * 60;
@@ -177,15 +182,17 @@ function getClasse(classeId) {
   };
 }
 
-/** +1 o -1 su un contatore (mai sotto zero). */
+/** +1 o -1 su un contatore (mai sotto zero). La colonna nasce se non c'è. */
 function conta(studenteId, categoria, delta) {
-  if (CATEGORIE.indexOf(categoria) < 0) throw new Error('Categoria non valida: ' + categoria);
-  const col = FOGLI.Studenti.indexOf(categoria) + 1;
+  const cat = String(categoria || '');
+  if (!NOME_CATEGORIA.test(cat) || BASE_STUDENTI.indexOf(cat) >= 0) {
+    throw new Error('Categoria non valida: ' + cat);
+  }
   const d = Number(delta) === -1 ? -1 : 1;
   const sh = foglio('Studenti');
   const riga = trovaRiga(sh, studenteId);
   if (!riga) throw new Error('Studente non trovato');
-  const cella = sh.getRange(riga, col);
+  const cella = sh.getRange(riga, colonna(sh, cat, true));
   cella.setValue(Math.max(0, (Number(cella.getValue()) || 0) + d));
   return { studente: leggiStudente(riga) };
 }
@@ -198,13 +205,13 @@ function addClass(c) {
   return { classe: normalizzaClasse(nuova) };
 }
 
-/** Nome e categorie attive di una classe. Categorie vuote = tutte. */
+/** Nome e categorie accese di una classe ("pollo,salame"). Vuoto = tutte. */
 function editClass(c) {
   const sh = foglio('Classi');
   const riga = trovaRiga(sh, richiesto(c.id, 'id'));
   if (!riga) throw new Error('Classe non trovata: ' + c.id);
   if (c.nome !== undefined) {
-    sh.getRange(riga, FOGLI.Classi.indexOf('nome') + 1).setValue(sicuro(pulisci(c.nome, 60)));
+    sh.getRange(riga, colonna(sh, 'nome', true)).setValue(sicuro(pulisci(c.nome, 60)));
   }
   if (c.categorie !== undefined) {
     const scelte = String(c.categorie)
@@ -213,17 +220,12 @@ function editClass(c) {
         return x.trim();
       })
       .filter(function (x, i, tutte) {
-        return CATEGORIE.indexOf(x) >= 0 && tutte.indexOf(x) === i;
+        return NOME_CATEGORIA.test(x) && tutte.indexOf(x) === i;
       });
     if (!scelte.length) throw new Error('Serve almeno una categoria');
-    sh.getRange(riga, FOGLI.Classi.indexOf('categorie') + 1).setValue(scelte.join(','));
+    sh.getRange(riga, colonna(sh, 'categorie', true)).setValue(scelte.join(','));
   }
-  const valori = sh.getRange(riga, 1, 1, FOGLI.Classi.length).getValues()[0];
-  const o = {};
-  FOGLI.Classi.forEach(function (h, i) {
-    o[h] = valori[i];
-  });
-  return { classe: normalizzaClasse(o) };
+  return { classe: normalizzaClasse(leggiRiga(sh, riga)) };
 }
 
 function addStudent(s) {
@@ -235,12 +237,11 @@ function addStudent(s) {
     nome: pulisci(richiesto(s.nome, 'nome'), 40),
     titolo: pulisci(s.titolo, 60),
     attivo: 'TRUE',
-    pollo: 0,
-    tacchino: 0,
-    salame: 0,
-    pagliaccio: 0,
-    cagnaccio: 0,
   };
+  // I contatori esistenti partono da zero
+  intestazioni(foglio('Studenti')).forEach(function (h) {
+    if (h && BASE_STUDENTI.indexOf(h) < 0) nuovo[h] = 0;
+  });
   aggiungiRiga('Studenti', nuovo);
   return { studente: normalizza(nuovo) };
 }
@@ -249,17 +250,16 @@ function editStudent(s) {
   const sh = foglio('Studenti');
   const riga = trovaRiga(sh, richiesto(s.id, 'id'));
   if (!riga) throw new Error('Studente non trovato');
-  const col = function (nome) {
-    return FOGLI.Studenti.indexOf(nome) + 1;
-  };
   if (s.nome !== undefined) {
-    sh.getRange(riga, col('nome')).setValue(sicuro(pulisci(richiesto(s.nome, 'nome'), 40)));
+    sh.getRange(riga, colonna(sh, 'nome', true)).setValue(
+      sicuro(pulisci(richiesto(s.nome, 'nome'), 40)),
+    );
   }
   if (s.titolo !== undefined) {
-    sh.getRange(riga, col('titolo')).setValue(sicuro(pulisci(s.titolo, 60)));
+    sh.getRange(riga, colonna(sh, 'titolo', true)).setValue(sicuro(pulisci(s.titolo, 60)));
   }
   if (s.attivo !== undefined) {
-    sh.getRange(riga, col('attivo')).setValue(s.attivo ? 'TRUE' : 'FALSE');
+    sh.getRange(riga, colonna(sh, 'attivo', true)).setValue(s.attivo ? 'TRUE' : 'FALSE');
   }
   return { studente: leggiStudente(riga) };
 }
@@ -268,19 +268,16 @@ function editStudent(s) {
 function azzera(classeId) {
   const sh = foglio('Studenti');
   const valori = sh.getDataRange().getValues();
-  const iClasse = FOGLI.Studenti.indexOf('classeId');
-  const primaCol = FOGLI.Studenti.indexOf('pollo') + 1;
-  const zeri = [
-    CATEGORIE.map(function () {
-      return 0;
-    }),
-  ];
+  const intest = valori[0].map(String);
+  const iClasse = intest.indexOf('classeId');
   let n = 0;
   for (let i = 1; i < valori.length; i++) {
-    if (String(valori[i][iClasse]) === classeId) {
-      sh.getRange(i + 1, primaCol, 1, CATEGORIE.length).setValues(zeri);
-      n++;
-    }
+    if (String(valori[i][iClasse]) !== classeId) continue;
+    const riga = valori[i].map(function (v, k) {
+      return intest[k] && BASE_STUDENTI.indexOf(intest[k]) < 0 ? 0 : v;
+    });
+    sh.getRange(i + 1, 1, 1, riga.length).setValues([riga]);
+    n++;
   }
   return { azzerati: n };
 }
@@ -295,9 +292,29 @@ function foglio(nome) {
   return sh;
 }
 
+function intestazioni(sh) {
+  if (sh.getLastColumn() === 0) return [];
+  return sh
+    .getRange(1, 1, 1, sh.getLastColumn())
+    .getValues()[0]
+    .map(function (h) {
+      return String(h).trim();
+    });
+}
+
+/** Numero di colonna (da 1) di un'intestazione; con `crea` la aggiunge in fondo se manca. */
+function colonna(sh, nome, crea) {
+  const i = intestazioni(sh).indexOf(nome);
+  if (i >= 0) return i + 1;
+  if (!crea) throw new Error('Colonna mancante: ' + nome);
+  const nuova = sh.getLastColumn() + 1;
+  sh.getRange(1, nuova).setValue(nome).setFontWeight('bold');
+  return nuova;
+}
+
 function leggiRighe(nome) {
   const valori = foglio(nome).getDataRange().getValues();
-  const intest = valori.shift() || [];
+  const intest = (valori.shift() || []).map(String);
   return valori
     .filter(function (r) {
       return r[0] !== '';
@@ -305,19 +322,24 @@ function leggiRighe(nome) {
     .map(function (r) {
       const o = {};
       intest.forEach(function (h, i) {
-        o[h] = r[i];
+        if (h) o[h] = r[i];
       });
       return o;
     });
 }
 
-function leggiStudente(riga) {
-  const valori = foglio('Studenti').getRange(riga, 1, 1, FOGLI.Studenti.length).getValues()[0];
+function leggiRiga(sh, riga) {
+  const intest = intestazioni(sh);
+  const valori = sh.getRange(riga, 1, 1, intest.length).getValues()[0];
   const o = {};
-  FOGLI.Studenti.forEach(function (h, i) {
-    o[h] = valori[i];
+  intest.forEach(function (h, i) {
+    if (h) o[h] = valori[i];
   });
-  return normalizza(o);
+  return o;
+}
+
+function leggiStudente(riga) {
+  return normalizza(leggiRiga(foglio('Studenti'), riga));
 }
 
 function normalizzaClasse(c) {
@@ -328,6 +350,7 @@ function normalizzaClasse(c) {
   };
 }
 
+/** Campi fissi più un numero per ogni colonna-contatore. */
 function normalizza(s) {
   const o = {
     id: String(s.id),
@@ -336,15 +359,20 @@ function normalizza(s) {
     titolo: String(s.titolo || ''),
     attivo: String(s.attivo).toUpperCase() !== 'FALSE',
   };
-  CATEGORIE.forEach(function (c) {
-    o[c] = Number(s[c]) || 0;
+  Object.keys(s).forEach(function (k) {
+    if (BASE_STUDENTI.indexOf(k) < 0 && NOME_CATEGORIA.test(k)) o[k] = Number(s[k]) || 0;
   });
   return o;
 }
 
+/** Aggiunge una riga mettendo ogni valore sotto la sua intestazione. */
 function aggiungiRiga(nome, obj) {
-  foglio(nome).appendRow(
-    FOGLI[nome].map(function (h) {
+  const sh = foglio(nome);
+  Object.keys(obj).forEach(function (k) {
+    colonna(sh, k, true);
+  });
+  sh.appendRow(
+    intestazioni(sh).map(function (h) {
       const v = obj[h] === undefined ? '' : obj[h];
       return typeof v === 'string' ? sicuro(v) : v;
     }),

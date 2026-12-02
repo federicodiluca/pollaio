@@ -66,8 +66,10 @@ Apri il sito, incolla l'URL `/exec` e il PIN. Restano salvati solo nel browser (
 Se incolli una nuova versione di `Code.gs`: **Esegui il deployment > Gestisci deployment >**
 matita **> Versione: Nuova versione > Esegui il deployment**. L'URL resta lo stesso.
 
-Le colonne nuove (es. `cagnaccio`, `categorie`) lo script le aggiunge da solo in fondo ai tab
-alla prima richiesta: non serve rieseguire `setup`.
+Succede di rado: lo script non conosce le categorie. Ogni colonna di `Studenti` oltre a `id`,
+`classeId`, `nome`, `titolo` e `attivo` è un contatore, e una categoria nuova decisa dal sito crea
+la sua colonna da sola al primo +1. Categorie, livelli, icone e grafica cambiano senza toccare lo
+script.
 
 ## API
 
@@ -81,7 +83,7 @@ Tutte le risposte: `{ "ok": true, "data": ... }` oppure `{ "ok": false, "errore"
 
 **Scritture** (`POST`, corpo JSON, `Content-Type: text/plain` per evitare il preflight CORS):
 
-- `{ action: "conta", pin, studenteId, categoria: "pollo" | "tacchino" | "salame" | "pagliaccio" | "cagnaccio", delta: 1 | -1 }`
+- `{ action: "conta", pin, studenteId, categoria, delta: 1 | -1 }`: `categoria` è un nome in minuscolo (es. `"cagnaccio"`); se la colonna non c'è, nasce
 - `{ action: "addClass", pin, classe: { id, nome } }`
 - `{ action: "editClass", pin, classe: { id, nome?, categorie? } }`: `categorie` è un elenco
   separato da virgole, es. `"pollo,salame,cagnaccio"`
